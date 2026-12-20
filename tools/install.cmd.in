@@ -1,0 +1,76 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+chcp 65001 >nul
+set "source=%~dp0pets"
+if not defined CODEX_HOME if not defined USERPROFILE goto :badpath
+if not defined CODEX_HOME set "CODEX_HOME=%USERPROFILE%\.codex"
+if not "%CODEX_HOME:~1,2%"==":\" if not "%CODEX_HOME:~1,2%"==":/" if not "%CODEX_HOME:~0,2%"=="\\" goto :badpath
+set "target=%CODEX_HOME%\pets"
+set /a added=0, same=0, kept=0 >nul
+echo.
+echo   Codex 桌宠安装
+echo   会在以下文件夹添加桌宠，保留已有文件。
+echo   "%target%"
+echo.
+@@CHECK@@
+if not exist "%target%\" mkdir "%target%" || goto :error
+@@COPY@@
+echo.
+echo   新增 %added% 个，已装 %same% 个，同名保留 %kept% 个。
+if %kept% GTR 0 echo   部分造型已存在且内容不同，本次没有覆盖它们。
+echo   打开 Codex 设置中的「宠物」，点击刷新，再选喜欢的造型。
+echo   如果列表没有更新，请完全退出并重开 Codex。
+echo.
+pause
+if %kept% GTR 0 exit /b 2
+exit /b 0
+
+:check
+set "id=%~1"
+if not exist "%source%\%id%\pet.json" exit /b 1
+if not exist "%source%\%id%\spritesheet.webp" exit /b 1
+for %%F in ("%source%\%id%\pet.json") do if not "%%~zF"=="%~2" exit /b 1
+for %%F in ("%source%\%id%\spritesheet.webp") do if not "%%~zF"=="%~3" exit /b 1
+exit /b 0
+
+:copyPet
+set "id=%~1"
+set "src=%source%\%~1"
+set "dst=%target%\%~1"
+if exist "%dst%" goto :existing
+mkdir "%dst%" || exit /b 1
+copy /b /-y "%src%\spritesheet.webp" "%dst%\spritesheet.webp" <nul >nul || exit /b 1
+"%SystemRoot%\System32\fc.exe" /b "%src%\spritesheet.webp" "%dst%\spritesheet.webp" >nul || exit /b 1
+copy /b /-y "%src%\pet.json" "%dst%\pet.json" <nul >nul || exit /b 1
+"%SystemRoot%\System32\fc.exe" /b "%src%\pet.json" "%dst%\pet.json" >nul || exit /b 1
+set /a added+=1 >nul
+exit /b 0
+
+:existing
+if not exist "%dst%\pet.json" goto :conflict
+if not exist "%dst%\spritesheet.webp" goto :conflict
+"%SystemRoot%\System32\fc.exe" /b "%src%\pet.json" "%dst%\pet.json" >nul || goto :conflict
+"%SystemRoot%\System32\fc.exe" /b "%src%\spritesheet.webp" "%dst%\spritesheet.webp" >nul || goto :conflict
+set /a same+=1 >nul
+exit /b 0
+
+:conflict
+echo   保留已有目录 %id%
+set /a kept+=1 >nul
+exit /b 0
+
+:incomplete
+echo   安装包缺少文件或文件大小不符，请重新下载并完整解压后再试。
+pause
+exit /b 1
+
+:badpath
+echo   请检查 CODEX_HOME 是否为完整的本地路径，或按说明手动安装。
+pause
+exit /b 1
+
+:error
+echo   安装中断，请检查目标目录的写入权限和磁盘空间。
+echo   已存在的桌宠会保留。请先检查刚创建的目录，再按说明补全文件。
+pause
+exit /b 1
