@@ -10,6 +10,11 @@ __pycache__/
 *.mp4
 pets/
 assets/
+!skills/chun-meimei-pet/assets/
+!skills/chun-meimei-pet/assets/detail.png
+!skills/chun-meimei-pet/assets/directions.png
+!skills/chun-meimei-pet/assets/layout.png
+!skills/chun-meimei-pet/assets/style.png
 dist/
 release-note.txt
 .env
